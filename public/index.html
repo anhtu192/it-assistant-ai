@@ -1,0 +1,226 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IT Assistant AI</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f1f5f9;
+      color: #1e293b;
+    }
+
+    header {
+      background: #2563eb;
+      color: white;
+      padding: 22px;
+      text-align: center;
+    }
+
+    header h1 {
+      margin: 0 0 8px;
+    }
+
+    .container {
+      max-width: 850px;
+      margin: 35px auto;
+      padding: 20px;
+    }
+
+    .chat-box {
+      background: white;
+      border-radius: 14px;
+      padding: 20px;
+      min-height: 400px;
+      box-shadow: 0 4px 15px #00000010;
+    }
+
+    #messages {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .message {
+      padding: 13px 16px;
+      border-radius: 12px;
+      max-width: 85%;
+      line-height: 1.6;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .user {
+      background: #dbeafe;
+      align-self: flex-end;
+    }
+
+    .bot {
+      background: #f1f5f9;
+      align-self: flex-start;
+    }
+
+    .input-area {
+      display: flex;
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    input {
+      flex: 1;
+      padding: 14px;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      font-size: 16px;
+      min-width: 0;
+    }
+
+    button {
+      border: none;
+      background: #2563eb;
+      color: white;
+      padding: 14px 22px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    footer {
+      text-align: center;
+      color: #64748b;
+      margin-top: 25px;
+    }
+
+    @media (max-width: 600px) {
+      .container {
+        margin: 10px auto;
+        padding: 12px;
+      }
+
+      .input-area {
+        flex-direction: column;
+      }
+
+      button {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <header>
+    <h1>🤖 IT Assistant AI</h1>
+    <p>Trợ lý AI hỗ trợ công nghệ thông tin</p>
+  </header>
+
+  <main class="container">
+    <div class="chat-box">
+      <div id="messages">
+        <div class="message bot">
+          Xin chào! Tôi là IT Assistant AI.
+          Bạn cần hỗ trợ vấn đề gì về công nghệ?
+        </div>
+      </div>
+
+      <form class="input-area" id="chatForm">
+        <input
+          type="text"
+          id="userInput"
+          placeholder="Nhập câu hỏi về IT..."
+          autocomplete="off"
+          required
+        >
+        <button type="submit" id="sendButton">
+          Gửi
+        </button>
+      </form>
+    </div>
+
+    <footer>
+      IT Assistant AI © 2026
+    </footer>
+  </main>
+
+  <script>
+    const form = document.getElementById("chatForm");
+    const input = document.getElementById("userInput");
+    const messages = document.getElementById("messages");
+    const sendButton = document.getElementById("sendButton");
+
+    let history = [];
+
+    function addMessage(text, type) {
+      const div = document.createElement("div");
+      div.className = "message " + type;
+      div.textContent = text;
+      messages.appendChild(div);
+      div.scrollIntoView({ behavior: "smooth" });
+      return div;
+    }
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+
+      const message = input.value.trim();
+      if (!message) return;
+
+      addMessage(message, "user");
+      input.value = "";
+      input.disabled = true;
+      sendButton.disabled = true;
+
+      const loading = addMessage("AI đang suy nghĩ...", "bot");
+
+      try {
+        const response = await fetch("/api/chat", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            message,
+            history
+          })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.error || "Có lỗi xảy ra.");
+        }
+
+        loading.textContent = data.reply;
+
+        history.push(
+          { role: "user", content: message },
+          { role: "assistant", content: data.reply }
+        );
+
+        history = history.slice(-10);
+
+      } catch (error) {
+        loading.textContent = "Lỗi: " + error.message;
+      } finally {
+        input.disabled = false;
+        sendButton.disabled = false;
+        input.focus();
+      }
+    });
+  </script>
+
+</body>
+</html>
